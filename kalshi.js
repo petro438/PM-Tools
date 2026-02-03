@@ -1,0 +1,33 @@
+export default async function handler(req, res) {
+  // Enable CORS
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+
+  // Handle preflight
+  if (req.method === 'OPTIONS') {
+    return res.status(200).end();
+  }
+
+  try {
+    // Get query params from request
+    const { limit = '50', status = 'open' } = req.query;
+    
+    // Fetch from Kalshi API
+    const url = `https://api.elections.kalshi.com/trade-api/v2/markets?limit=${limit}&status=${status}`;
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      throw new Error(`Kalshi API returned ${response.status}`);
+    }
+    
+    const data = await response.json();
+    
+    // Return data with CORS headers
+    return res.status(200).json(data);
+    
+  } catch (error) {
+    console.error('Kalshi proxy error:', error);
+    return res.status(500).json({ error: 'Failed to fetch Kalshi data' });
+  }
+}
